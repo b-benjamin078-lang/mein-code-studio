@@ -280,7 +280,6 @@ const startCode = `<!DOCTYPE html>
 </body>
 </html>`;
 
-// HTML-VORSCHLÄGE
 
 const htmlTags = [
     "html", "head", "body", "title",
@@ -312,7 +311,6 @@ function tagCompletions(context) {
     };
 }
 
-// HTML-FEHLERPRÜFUNG
 
 const voidTags = [
     "area", "base", "br", "col",
@@ -384,7 +382,6 @@ function checkHTML(view) {
     return diagnostics;
 }
 
-// EDITOR ERSTELLEN
 
 const editor = new EditorView({
     doc: startCode,
@@ -412,7 +409,6 @@ const editor = new EditorView({
     parent: document.getElementById("editor")
 });
 
-// VORSCHAU AUSFÜHREN
 
 function runCode() {
     const code = editor.state.doc.toString();
@@ -424,7 +420,6 @@ document.getElementById("run").addEventListener(
     "click", runCode
 );
 
-// LAYOUT WECHSELN
 
 const workspace = document.getElementById("workspace");
 
@@ -434,7 +429,6 @@ document.getElementById("layout").addEventListener(
     }
 );
 
-// TRENNLINIE VERSCHIEBEN
 
 const separator = document.getElementById("separator");
 
@@ -483,7 +477,6 @@ separator.addEventListener("pointercancel", () => {
     dragging = false;
 });
 
-// START
 
 runCode();
 
