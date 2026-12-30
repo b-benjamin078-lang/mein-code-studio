@@ -1,0 +1,339 @@
+
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Code Studio</title>
+
+<!-- CodeMirror: professioneller Code-Editor -->
+<script type="importmap">
+{
+  "imports": {
+    "codemirror": "https://esm.sh/codemirror",
+    "@codemirror/lang-html": "https://esm.sh/@codemirror/lang-html",
+    "@codemirror/theme-one-dark": "https://esm.sh/@codemirror/theme-one-dark"
+  }
+}
+</script>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: #111827;
+    color: white;
+    font-family: Arial, sans-serif;
+    height: 100vh;
+    overflow: hidden;
+}
+
+header {
+    height: 65px;
+    background: #0b1220;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 20px;
+    border-bottom: 1px solid #293548;
+}
+
+.logo {
+    font-size: 21px;
+    font-weight: bold;
+    color: #38bdf8;
+}
+
+button, select {
+    background: #263449;
+    color: white;
+    border: 1px solid #42536b;
+    padding: 9px 13px;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+button:hover {
+    background: #38516f;
+}
+
+#run {
+    background: #16a34a;
+    border: none;
+    font-weight: bold;
+}
+
+.toolbar {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+
+.workspace {
+    display: flex;
+    flex-direction: row;
+    height: calc(100vh - 65px);
+    width: 100%;
+    --split: 55%;
+}
+
+.workspace[data-layout="left"] {
+    flex-direction: row-reverse;
+}
+
+.workspace[data-layout="top"] {
+    flex-direction: column;
+}
+
+.workspace[data-layout="bottom"] {
+    flex-direction: column-reverse;
+}
+
+.panel {
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+}
+
+.editor-panel {
+    flex: 0 0 var(--split);
+    background: #1e293b;
+}
+
+.preview-panel {
+    flex: 1;
+    background: white;
+}
+
+.panel-title {
+    height: 42px;
+    flex-shrink: 0;
+    padding: 12px 15px;
+    background: #172235;
+    color: #cbd5e1;
+    font-size: 13px;
+    border-bottom: 1px solid #334155;
+}
+
+#editor {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+}
+
+#editor .cm-editor {
+    height: 100%;
+    font-size: 15px;
+}
+
+#editor .cm-scroller {
+    overflow: auto;
+    font-family: Consolas, monospace;
+}
+
+#editor .cm-focused {
+    outline: none;
+}
+
+#preview {
+    width: 100%;
+    height: 100%;
+    border: none;
+    background: white;
+}
+
+.separator {
+    flex: 0 0 8px;
+    background: #334155;
+    cursor: col-resize;
+    transition: background 0.15s;
+}
+
+.separator:hover {
+    background: #38bdf8;
+}
+
+.workspace[data-layout="top"] .separator,
+.workspace[data-layout="bottom"] .separator {
+    cursor: row-resize;
+}
+
+@media(max-width: 650px) {
+    header {
+        padding: 0 8px;
+    }
+
+    .logo {
+        font-size: 15px;
+    }
+
+    button, select {
+        padding: 7px;
+        font-size: 11px;
+    }
+
+    .toolbar {
+        gap: 4px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <div class="logo">⚡ My Code Studio</div>
+
+    <div class="toolbar">
+        <select id="layout">
+            <option value="right">Vorschau rechts</option>
+            <option value="left">Vorschau links</option>
+            <option value="bottom">Vorschau unten</option>
+            <option value="top">Vorschau oben</option>
+        </select>
+
+        <button id="run">▶ Ausführen</button>
+    </div>
+</header>
+
+<div class="workspace" id="workspace" data-layout="right">
+
+    <section class="panel editor-panel">
+        <div class="panel-title">📝 HTML / CSS / JS</div>
+        <div id="editor"></div>
+    </section>
+
+    <div class="separator" id="separator"></div>
+
+    <section class="panel preview-panel">
+        <div class="panel-title">🌐 Live-Vorschau</div>
+        <iframe id="preview" title="Website-Vorschau"
+            sandbox="allow-scripts">
+        </iframe>
+    </section>
+
+</div>
+
+<script type="module">
+import { basicSetup, EditorView }
+    from "codemirror";
+
+import { html }
+    from "@codemirror/lang-html";
+
+import { oneDark }
+    from "@codemirror/theme-one-dark";
+
+// Startcode
+const startCode = `<!DOCTYPE html>
+<html>
+<head>
+    <title>Meine Website</title>
+    <style>
+        body {
+            background: radial-gradient(circle, darkred, blue, gold);
+            color: white;
+            font-family: Arial;
+            text-align: center;
+            padding: 50px;
+        }
+
+        h1 {
+            font-size: 45px;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>Hallo Welt!</h1>
+    <p>Willkommen auf meiner Website.</p>
+    <button onclick="alert('Es funktioniert!')">
+        Klick mich!
+    </button>
+</body>
+</html>`;
+
+// Editor erstellen
+const editor = new EditorView({
+    doc: startCode,
+    extensions: [
+        basicSetup,
+        html(),
+        oneDark
+    ],
+    parent: document.getElementById("editor")
+});
+
+// Vorschau aktualisieren
+function runCode() {
+    const code = editor.state.doc.toString();
+
+    document.getElementById("preview").srcdoc = code;
+}
+
+// Button
+document.getElementById("run").addEventListener(
+    "click", runCode
+);
+
+// Layout wechseln
+const workspace = document.getElementById("workspace");
+const layoutSelect = document.getElementById("layout");
+
+layoutSelect.addEventListener("change", () => {
+    workspace.dataset.layout = layoutSelect.value;
+});
+
+// Trennlinie verschieben
+const separator = document.getElementById("separator");
+
+let dragging = false;
+
+separator.addEventListener("pointerdown", (event) => {
+    dragging = true;
+    separator.setPointerCapture(event.pointerId);
+});
+
+separator.addEventListener("pointermove", (event) => {
+    if (!dragging) return;
+
+    const rect = workspace.getBoundingClientRect();
+    const layout = workspace.dataset.layout;
+
+    let percentage;
+
+    if (layout === "right") {
+        percentage = (event.clientX - rect.left) / rect.width * 100;
+    } else if (layout === "left") {
+        percentage = (rect.right - event.clientX) / rect.width * 100;
+    } else if (layout === "top") {
+        percentage = (event.clientY - rect.top) / rect.height * 100;
+    } else {
+        percentage = (rect.bottom - event.clientY) / rect.height * 100;
+    }
+
+    percentage = Math.max(20, Math.min(80, percentage));
+
+    workspace.style.setProperty("--split", percentage + "%");
+});
+
+separator.addEventListener("pointerup", () => {
+    dragging = false;
+});
+
+separator.addEventListener("pointercancel", () => {
+    dragging = false;
+});
+
+// Beim Start direkt ausführen
+runCode();
+
+</script>
+
+</body>
+</html>
