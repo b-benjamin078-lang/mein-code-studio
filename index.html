@@ -6,13 +6,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>My Code Studio</title>
 
-<!-- CodeMirror: professioneller Code-Editor -->
 <script type="importmap">
 {
   "imports": {
     "codemirror": "https://esm.sh/codemirror",
     "@codemirror/lang-html": "https://esm.sh/@codemirror/lang-html",
-    "@codemirror/theme-one-dark": "https://esm.sh/@codemirror/theme-one-dark"
+    "@codemirror/theme-one-dark": "https://esm.sh/@codemirror/theme-one-dark",
+    "@codemirror/autocomplete": "https://esm.sh/@codemirror/autocomplete",
+    "@codemirror/lint": "https://esm.sh/@codemirror/lint"
   }
 }
 </script>
@@ -24,52 +25,48 @@
 
 body {
     margin: 0;
-    background: #111827;
-    color: white;
-    font-family: Arial, sans-serif;
     height: 100vh;
     overflow: hidden;
+    background: #0f172a;
+    color: white;
+    font-family: Arial, sans-serif;
 }
 
 header {
     height: 65px;
-    background: #0b1220;
     display: flex;
     align-items: center;
     justify-content: space-between;
     padding: 0 20px;
     border-bottom: 1px solid #293548;
+    gap: 10px;
 }
 
 .logo {
     font-size: 21px;
     font-weight: bold;
     color: #38bdf8;
-}
-
-button, select {
-    background: #263449;
-    color: white;
-    border: 1px solid #42536b;
-    padding: 9px 13px;
-    border-radius: 6px;
-    cursor: pointer;
-}
-
-button:hover {
-    background: #38516f;
-}
-
-#run {
-    background: #16a34a;
-    border: none;
-    font-weight: bold;
+    white-space: nowrap;
 }
 
 .toolbar {
     display: flex;
     gap: 8px;
     align-items: center;
+}
+
+button, select {
+    background: #1e293b;
+    color: white;
+    border: 1px solid #475569;
+    padding: 9px 13px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 13px;
+}
+
+button:hover {
+    background: #38516f;
 }
 
 .workspace {
@@ -80,44 +77,31 @@ button:hover {
     --split: 55%;
 }
 
-.workspace[data-layout="left"] {
-    flex-direction: row-reverse;
-}
-
-.workspace[data-layout="top"] {
-    flex-direction: column;
-}
-
-.workspace[data-layout="bottom"] {
-    flex-direction: column-reverse;
-}
-
 .panel {
+    display: flex;
+    flex-direction: column;
     min-width: 0;
     min-height: 0;
     overflow: hidden;
-    display: flex;
-    flex-direction: column;
 }
 
 .editor-panel {
     flex: 0 0 var(--split);
-    background: #1e293b;
 }
 
 .preview-panel {
     flex: 1;
-    background: white;
 }
 
 .panel-title {
-    height: 42px;
+    height: 38px;
     flex-shrink: 0;
-    padding: 12px 15px;
-    background: #172235;
-    color: #cbd5e1;
-    font-size: 13px;
+    display: flex;
+    align-items: center;
+    padding: 0 12px;
+    background: #1e293b;
     border-bottom: 1px solid #334155;
+    font-size: 13px;
 }
 
 #editor {
@@ -126,18 +110,13 @@ button:hover {
     overflow: auto;
 }
 
-#editor .cm-editor {
+.cm-editor {
     height: 100%;
-    font-size: 15px;
+    font-size: 14px;
 }
 
-#editor .cm-scroller {
+.cm-scroller {
     overflow: auto;
-    font-family: Consolas, monospace;
-}
-
-#editor .cm-focused {
-    outline: none;
 }
 
 #preview {
@@ -145,6 +124,7 @@ button:hover {
     height: 100%;
     border: none;
     background: white;
+    flex: 1;
 }
 
 .separator {
@@ -152,15 +132,70 @@ button:hover {
     background: #334155;
     cursor: col-resize;
     transition: background 0.15s;
+    touch-action: none;
 }
 
 .separator:hover {
     background: #38bdf8;
 }
 
-.workspace[data-layout="top"] .separator,
-.workspace[data-layout="bottom"] .separator {
+.workspace[data-layout="left"] .editor-panel {
+    order: 2;
+}
+
+.workspace[data-layout="left"] .preview-panel {
+    order: 0;
+}
+
+.workspace[data-layout="left"] .separator {
+    order: 1;
+}
+
+.workspace[data-layout="bottom"] {
+    flex-direction: column;
+}
+
+.workspace[data-layout="bottom"] .editor-panel {
+    flex: 0 0 var(--split);
+}
+
+.workspace[data-layout="bottom"] .preview-panel {
+    flex: 1;
+}
+
+.workspace[data-layout="bottom"] .separator,
+.workspace[data-layout="top"] .separator {
+    flex: 0 0 8px;
     cursor: row-resize;
+}
+
+.workspace[data-layout="top"] {
+    flex-direction: column;
+}
+
+.workspace[data-layout="top"] .preview-panel {
+    order: 0;
+    flex: 0 0 var(--split);
+}
+
+.workspace[data-layout="top"] .separator {
+    order: 1;
+}
+
+.workspace[data-layout="top"] .editor-panel {
+    order: 2;
+    flex: 1;
+}
+
+.cm-lintRange-error {
+    background: rgba(139, 0, 0, 0.35);
+    border-bottom: 2px solid darkred;
+}
+
+.cm-tooltip-lint {
+    background: #260909 !important;
+    color: white !important;
+    border: 1px solid darkred !important;
 }
 
 @media(max-width: 650px) {
@@ -178,7 +213,7 @@ button:hover {
     }
 
     .toolbar {
-        gap: 4px;
+        gap: 5px;
     }
 }
 </style>
@@ -187,14 +222,14 @@ button:hover {
 <body>
 
 <header>
-    <div class="logo">⚡ My Code Studio</div>
+    <div class="logo">My Code Studio</div>
 
     <div class="toolbar">
         <select id="layout">
-            <option value="right">Vorschau rechts</option>
-            <option value="left">Vorschau links</option>
-            <option value="bottom">Vorschau unten</option>
-            <option value="top">Vorschau oben</option>
+            <option value="right">Editor links</option>
+            <option value="left">Editor rechts</option>
+            <option value="bottom">Editor oben</option>
+            <option value="top">Editor unten</option>
         </select>
 
         <button id="run">▶ Ausführen</button>
@@ -204,7 +239,7 @@ button:hover {
 <div class="workspace" id="workspace" data-layout="right">
 
     <section class="panel editor-panel">
-        <div class="panel-title">📝 HTML / CSS / JS</div>
+        <div class="panel-title">📝 HTML-Editor</div>
         <div id="editor"></div>
     </section>
 
@@ -212,7 +247,9 @@ button:hover {
 
     <section class="panel preview-panel">
         <div class="panel-title">🌐 Live-Vorschau</div>
-        <iframe id="preview" title="Website-Vorschau"
+        <iframe
+            id="preview"
+            title="Website-Vorschau"
             sandbox="allow-scripts">
         </iframe>
     </section>
@@ -220,68 +257,174 @@ button:hover {
 </div>
 
 <script type="module">
-import { basicSetup, EditorView }
-    from "codemirror";
+import { basicSetup, EditorView } from "codemirror";
+import { html } from "@codemirror/lang-html";
+import { oneDark } from "@codemirror/theme-one-dark";
+import { autocompletion } from "@codemirror/autocomplete";
+import { linter, lintGutter } from "@codemirror/lint";
 
-import { html }
-    from "@codemirror/lang-html";
-
-import { oneDark }
-    from "@codemirror/theme-one-dark";
-
-// Startcode
 const startCode = `<!DOCTYPE html>
 <html>
 <head>
-    <title>Meine Website</title>
-    <style>
-        body {
-            background: radial-gradient(circle, darkred, blue, gold);
-            color: white;
-            font-family: Arial;
-            text-align: center;
-            padding: 50px;
-        }
-
-        h1 {
-            font-size: 45px;
-        }
-    </style>
+<meta charset="UTF-8">
+<title>Meine erste Website</title>
+<style>
+body {
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    color: white;
+    font-family: Arial, sans-serif;
+    text-align: center;
+    padding: 50px;
+}
+button {
+    padding: 12px 20px;
+    border: none;
+    border-radius: 8px;
+    background: white;
+    color: #333;
+    cursor: pointer;
+}
+</style>
 </head>
-
 <body>
-    <h1>Hallo Welt!</h1>
-    <p>Willkommen auf meiner Website.</p>
-    <button onclick="alert('Es funktioniert!')">
-        Klick mich!
-    </button>
+<h1>Hallo Welt!</h1>
+<p>Willkommen in My Code Studio!</p>
+<button onclick="alert('Hallo!')">Klick mich</button>
 </body>
 </html>`;
 
-// Editor erstellen
+const htmlTags = [
+    "html", "head", "body", "title",
+    "h1", "h2", "h3", "h4",
+    "p", "div", "span", "section",
+    "header", "footer", "main",
+    "button", "input", "form",
+    "img", "a", "ul", "ol",
+    "li", "table", "style", "script",
+    "nav", "article", "strong", "em",
+    "br", "hr", "label", "textarea"
+];
+
+function tagCompletions(context) {
+    const match = context.matchBefore(/<[\w-]*$/);
+
+    if (!match || match.from === match.to) {
+        return null;
+    }
+
+    return {
+        from: match.from + 1,
+        options: htmlTags.map(tag => ({
+            label: tag,
+            type: "keyword",
+            detail: "HTML-Element",
+            apply: tag + ">"
+        }))
+    };
+}
+
+const voidTags = [
+    "area", "base", "br", "col",
+    "embed", "hr", "img", "input",
+    "link", "meta", "param",
+    "source", "track", "wbr"
+];
+
+function checkHTML(view) {
+    const code = view.state.doc.toString();
+    const diagnostics = [];
+    const stack = [];
+    const regex = /<\/?([a-zA-Z][\w:-]*)\b[^>]*>/g;
+
+    let match;
+
+    while ((match = regex.exec(code)) !== null) {
+        const tag = match[1].toLowerCase();
+        const isClosing = match[0].startsWith("</");
+
+        if (isClosing) {
+            let index = -1;
+
+            for (let i = stack.length - 1; i >= 0; i--) {
+                if (stack[i].tag === tag) {
+                    index = i;
+                    break;
+                }
+            }
+
+            if (index === -1) {
+                diagnostics.push({
+                    from: match.index,
+                    to: match.index + match[0].length,
+                    severity: "error",
+                    message: `Unerwartetes schließendes Tag: </${tag}>`
+                });
+            } else {
+                for (let i = stack.length - 1; i > index; i--) {
+                    const item = stack[i];
+
+                    diagnostics.push({
+                        from: item.from,
+                        to: item.to,
+                        severity: "error",
+                        message: `Das Tag <${item.tag}> wurde nicht geschlossen.`
+                    });
+                }
+
+                stack.length = index;
+            }
+        } else if (
+            !voidTags.includes(tag) &&
+            !match[0].endsWith("/>")
+        ) {
+            stack.push({
+                tag,
+                from: match.index,
+                to: match.index + match[0].length
+            });
+        }
+    }
+
+    for (const item of stack) {
+        diagnostics.push({
+            from: item.from,
+            to: item.to,
+            severity: "error",
+            message: `Schließendes Tag </${item.tag}> fehlt!`
+        });
+    }
+
+    return diagnostics;
+}
+
 const editor = new EditorView({
     doc: startCode,
     extensions: [
         basicSetup,
         html(),
-        oneDark
+        oneDark,
+        autocompletion({
+            override: [tagCompletions],
+            activateOnTyping: true
+        }),
+        lintGutter(),
+        linter(checkHTML, {
+            delay: 500
+        })
     ],
     parent: document.getElementById("editor")
 });
 
-// Vorschau aktualisieren
 function runCode() {
     const code = editor.state.doc.toString();
-
     document.getElementById("preview").srcdoc = code;
 }
 
-// Button
 document.getElementById("run").addEventListener(
-    "click", runCode
+    "click",
+    runCode
 );
 
-// Layout wechseln
 const workspace = document.getElementById("workspace");
 const layoutSelect = document.getElementById("layout");
 
@@ -289,17 +432,16 @@ layoutSelect.addEventListener("change", () => {
     workspace.dataset.layout = layoutSelect.value;
 });
 
-// Trennlinie verschieben
 const separator = document.getElementById("separator");
 
 let dragging = false;
 
-separator.addEventListener("pointerdown", (event) => {
+separator.addEventListener("pointerdown", event => {
     dragging = true;
     separator.setPointerCapture(event.pointerId);
 });
 
-separator.addEventListener("pointermove", (event) => {
+separator.addEventListener("pointermove", event => {
     if (!dragging) return;
 
     const rect = workspace.getBoundingClientRect();
@@ -319,7 +461,10 @@ separator.addEventListener("pointermove", (event) => {
 
     percentage = Math.max(20, Math.min(80, percentage));
 
-    workspace.style.setProperty("--split", percentage + "%");
+    workspace.style.setProperty(
+        "--split",
+        percentage + "%"
+    );
 });
 
 separator.addEventListener("pointerup", () => {
@@ -330,9 +475,7 @@ separator.addEventListener("pointercancel", () => {
     dragging = false;
 });
 
-// Beim Start direkt ausführen
 runCode();
-
 </script>
 
 </body>
