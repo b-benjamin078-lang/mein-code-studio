@@ -11,7 +11,9 @@
   "imports": {
     "codemirror": "https://esm.sh/codemirror",
     "@codemirror/lang-html": "https://esm.sh/@codemirror/lang-html",
-    "@codemirror/theme-one-dark": "https://esm.sh/@codemirror/theme-one-dark"
+    "@codemirror/theme-one-dark": "https://esm.sh/@codemirror/theme-one-dark",
+    "@codemirror/autocomplete": "https://esm.sh/@codemirror/autocomplete",
+    "@codemirror/lint": "https://esm.sh/@codemirror/lint"
   }
 }
 </script>
@@ -23,73 +25,86 @@
 
 body {
     margin: 0;
-    font-family: Arial, sans-serif;
-    background: #171923;
+    background: #111827;
     color: white;
+    font-family: Arial, sans-serif;
     height: 100vh;
     overflow: hidden;
 }
 
 header {
     height: 65px;
-    background: #222536;
+    background: #0b1220;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 0 20px;
-    border-bottom: 1px solid #34394d;
+    padding: 0 15px;
+    border-bottom: 1px solid #293548;
+    gap: 10px;
 }
 
-header h1 {
+.logo {
     font-size: 21px;
-    margin: 0;
-}
-
-.header-controls {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-}
-
-select,
-button {
-    padding: 10px 15px;
-    border: none;
-    border-radius: 6px;
-    font-size: 14px;
-}
-
-select {
-    background: #34394d;
-    color: white;
-}
-
-button {
-    background: #4f8cff;
-    color: white;
-    cursor: pointer;
     font-weight: bold;
+    color: #38bdf8;
+    white-space: nowrap;
 }
 
-button:hover {
-    background: #3475e8;
+.toolbar {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+
+button, select {
+    background: #263449;
+    color: white;
+    border: 1px solid #42536b;
+    padding: 9px 13px;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+button:hover, select:hover {
+    background: #38516f;
+}
+
+#run {
+    background: #16a34a;
+    border: none;
+    font-weight: bold;
 }
 
 .workspace {
     display: flex;
-    width: 100%;
     height: calc(100vh - 65px);
+    width: 100%;
+    --split: 55%;
+}
+
+.workspace[data-layout="left"] {
+    flex-direction: row-reverse;
+}
+
+.workspace[data-layout="top"] {
+    flex-direction: column;
+}
+
+.workspace[data-layout="bottom"] {
+    flex-direction: column-reverse;
 }
 
 .panel {
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
     display: flex;
     flex-direction: column;
-    min-width: 0;
-    overflow: hidden;
 }
 
 .editor-panel {
-    width: 50%;
+    flex: 0 0 var(--split);
+    background: #1e293b;
 }
 
 .preview-panel {
@@ -98,26 +113,33 @@ button:hover {
 }
 
 .panel-title {
-    height: 40px;
-    background: #222536;
+    height: 42px;
+    flex-shrink: 0;
     padding: 12px 15px;
+    background: #172235;
+    color: #cbd5e1;
     font-size: 13px;
-    font-weight: bold;
-    border-bottom: 1px solid #34394d;
+    border-bottom: 1px solid #334155;
 }
 
 #editor {
     flex: 1;
+    min-height: 0;
     overflow: auto;
 }
 
-.cm-editor {
+#editor .cm-editor {
     height: 100%;
-    font-size: 14px;
+    font-size: 15px;
 }
 
-.cm-scroller {
+#editor .cm-scroller {
     overflow: auto;
+    font-family: Consolas, monospace;
+}
+
+#editor .cm-focused {
+    outline: none;
 }
 
 #preview {
@@ -128,48 +150,47 @@ button:hover {
 }
 
 .separator {
-    width: 6px;
-    background: #34394d;
+    flex: 0 0 8px;
+    background: #334155;
     cursor: col-resize;
-    flex-shrink: 0;
 }
 
 .separator:hover {
-    background: #4f8cff;
+    background: #38bdf8;
 }
 
-.workspace.vertical {
-    flex-direction: column;
-}
-
-.workspace.vertical .editor-panel {
-    width: 100%;
-    height: 50%;
-}
-
-.workspace.vertical .preview-panel {
-    width: 100%;
-}
-
-.workspace.vertical .separator {
-    width: 100%;
-    height: 6px;
+.workspace[data-layout="top"] .separator,
+.workspace[data-layout="bottom"] .separator {
     cursor: row-resize;
 }
 
-@media (max-width: 650px) {
+.cm-lintRange-error {
+    background: rgba(139, 0, 0, 0.35);
+    border-bottom: 2px solid darkred;
+}
+
+.cm-tooltip-lint {
+    background: #260909 !important;
+    color: white !important;
+    border: 1px solid darkred !important;
+}
+
+@media(max-width: 650px) {
     header {
-        padding: 0 10px;
+        padding: 0 7px;
     }
 
-    header h1 {
-        font-size: 16px;
+    .logo {
+        font-size: 14px;
     }
 
-    select,
-    button {
-        padding: 8px;
-        font-size: 12px;
+    button, select {
+        padding: 7px;
+        font-size: 10px;
+    }
+
+    .toolbar {
+        gap: 4px;
     }
 }
 </style>
@@ -178,29 +199,31 @@ button:hover {
 <body>
 
 <header>
-    <h1>My Code Studio</h1>
+    <div class="logo">⚡ My Code Studio</div>
 
-    <div class="header-controls">
+    <div class="toolbar">
         <select id="layout">
-            <option value="horizontal">Nebeneinander</option>
-            <option value="vertical">Untereinander</option>
+            <option value="right">Vorschau rechts</option>
+            <option value="left">Vorschau links</option>
+            <option value="bottom">Vorschau unten</option>
+            <option value="top">Vorschau oben</option>
         </select>
 
-        <button id="runButton">▶ Starten</button>
+        <button id="run">▶ Ausführen</button>
     </div>
 </header>
 
-<main class="workspace" id="workspace">
+<div class="workspace" id="workspace" data-layout="right">
 
     <section class="panel editor-panel">
-        <div class="panel-title">HTML Editor</div>
+        <div class="panel-title">📝 HTML / CSS / JS</div>
         <div id="editor"></div>
     </section>
 
     <div class="separator" id="separator"></div>
 
     <section class="panel preview-panel">
-        <div class="panel-title">Vorschau</div>
+        <div class="panel-title">🌐 Live-Vorschau</div>
 
         <iframe
             id="preview"
@@ -209,126 +232,263 @@ button:hover {
         </iframe>
     </section>
 
-</main>
+</div>
 
 <script type="module">
-import { basicSetup, EditorView } from "codemirror";
-import { html } from "@codemirror/lang-html";
-import { oneDark } from "@codemirror/theme-one-dark";
+
+import { basicSetup, EditorView }
+    from "codemirror";
+
+import { html }
+    from "@codemirror/lang-html";
+
+import { oneDark }
+    from "@codemirror/theme-one-dark";
+
+import { autocompletion }
+    from "@codemirror/autocomplete";
+
+import { linter, lintGutter }
+    from "@codemirror/lint";
+
 
 const startCode = `<!DOCTYPE html>
-<html lang="de">
+<html>
 <head>
-    <meta charset="UTF-8">
-    <title>Meine erste Webseite</title>
-
+    <title>Meine Website</title>
     <style>
         body {
-            font-family: Arial, sans-serif;
-            background: linear-gradient(135deg, #667eea, #764ba2);
+            background: radial-gradient(circle, darkred, blue, gold);
             color: white;
+            font-family: Arial;
             text-align: center;
             padding: 50px;
         }
 
-        button {
-            padding: 12px 20px;
-            border: none;
-            border-radius: 8px;
-            background: white;
-            color: #333;
-            cursor: pointer;
-            font-size: 16px;
-        }
-
-        button:hover {
-            background: #dddddd;
+        h1 {
+            font-size: 45px;
         }
     </style>
 </head>
 
 <body>
-
     <h1>Hallo Welt!</h1>
-    <p>Willkommen in My Code Studio.</p>
-
+    <p>Willkommen auf meiner Website.</p>
     <button onclick="alert('Es funktioniert!')">
-        Klicke mich
+        Klick mich!
     </button>
-
 </body>
 </html>`;
 
+
+const htmlTags = [
+    "html", "head", "body", "title",
+    "h1", "h2", "h3", "h4",
+    "p", "div", "span", "section",
+    "header", "footer", "main",
+    "button", "input", "form",
+    "img", "a", "ul", "ol",
+    "li", "table", "style", "script",
+    "nav", "article", "strong", "em",
+    "br", "hr", "label", "textarea"
+];
+
+
+function tagCompletions(context) {
+    const match = context.matchBefore(/<[\w-]*$/);
+
+    if (!match || match.from === match.to) {
+        return null;
+    }
+
+    return {
+        from: match.from + 1,
+        options: htmlTags.map(tag => ({
+            label: tag,
+            type: "keyword",
+            detail: "HTML-Element",
+            apply: tag + ">"
+        }))
+    };
+}
+
+
+const voidTags = [
+    "area", "base", "br", "col",
+    "embed", "hr", "img", "input",
+    "link", "meta", "param",
+    "source", "track", "wbr"
+];
+
+
+function checkHTML(view) {
+    const code = view.state.doc.toString();
+    const diagnostics = [];
+    const stack = [];
+
+    const regex = /<\/?([a-zA-Z][\w:-]*)\b[^>]*>/g;
+
+    let match;
+
+    while ((match = regex.exec(code)) !== null) {
+        const tag = match[1].toLowerCase();
+        const isClosing = match[0].startsWith("</");
+
+        if (isClosing) {
+            let index = -1;
+
+            for (let i = stack.length - 1; i >= 0; i--) {
+                if (stack[i].tag === tag) {
+                    index = i;
+                    break;
+                }
+            }
+
+            if (index === -1) {
+                diagnostics.push({
+                    from: match.index,
+                    to: match.index + match[0].length,
+                    severity: "error",
+                    message: `Unerwartetes schließendes Tag: </${tag}>`
+                });
+            } else {
+                for (let i = stack.length - 1; i > index; i--) {
+                    const item = stack[i];
+
+                    diagnostics.push({
+                        from: item.from,
+                        to: item.to,
+                        severity: "error",
+                        message: `Das Tag <${item.tag}> wurde nicht geschlossen.`
+                    });
+                }
+
+                stack.length = index;
+            }
+        } else if (
+            !voidTags.includes(tag) &&
+            !match[0].endsWith("/>")
+        ) {
+            stack.push({
+                tag,
+                from: match.index,
+                to: match.index + match[0].length
+            });
+        }
+    }
+
+    for (const item of stack) {
+        diagnostics.push({
+            from: item.from,
+            to: item.to,
+            severity: "error",
+            message: `Schließendes Tag </${item.tag}> fehlt!`
+        });
+    }
+
+    return diagnostics;
+}
+
+
 const editor = new EditorView({
     doc: startCode,
+
     extensions: [
         basicSetup,
         html(),
-        oneDark
+        oneDark,
+
+        autocompletion({
+            override: [
+                tagCompletions
+            ],
+            activateOnTyping: true
+        }),
+
+        lintGutter(),
+
+        linter(checkHTML, {
+            delay: 500
+        })
     ],
+
     parent: document.getElementById("editor")
 });
 
-const preview = document.getElementById("preview");
-const runButton = document.getElementById("runButton");
-const layoutSelect = document.getElementById("layout");
-const workspace = document.getElementById("workspace");
-const separator = document.getElementById("separator");
-const editorPanel = document.querySelector(".editor-panel");
 
 function runCode() {
-    preview.srcdoc = editor.state.doc.toString();
+    const code = editor.state.doc.toString();
+
+    document.getElementById("preview").srcdoc = code;
 }
 
-runButton.addEventListener("click", runCode);
 
-layoutSelect.addEventListener("change", function() {
-    workspace.classList.toggle(
-        "vertical",
-        layoutSelect.value === "vertical"
-    );
-});
+document.getElementById("run").addEventListener(
+    "click",
+    runCode
+);
+
+
+const workspace = document.getElementById("workspace");
+
+document.getElementById("layout").addEventListener(
+    "change",
+    event => {
+        workspace.dataset.layout = event.target.value;
+    }
+);
+
+
+const separator = document.getElementById("separator");
 
 let dragging = false;
 
-separator.addEventListener("pointerdown", function(event) {
+separator.addEventListener("pointerdown", event => {
     dragging = true;
     separator.setPointerCapture(event.pointerId);
 });
 
-separator.addEventListener("pointermove", function(event) {
+separator.addEventListener("pointermove", event => {
     if (!dragging) return;
 
-    const bounds = workspace.getBoundingClientRect();
+    const rect = workspace.getBoundingClientRect();
+    const layout = workspace.dataset.layout;
 
-    if (workspace.classList.contains("vertical")) {
-        const height = event.clientY - bounds.top;
-        const percentage = Math.max(
-            15,
-            Math.min(85, height / bounds.height * 100)
-        );
+    let percentage;
 
-        editorPanel.style.height = percentage + "%";
+    if (layout === "right") {
+        percentage =
+            (event.clientX - rect.left) / rect.width * 100;
+    } else if (layout === "left") {
+        percentage =
+            (rect.right - event.clientX) / rect.width * 100;
+    } else if (layout === "top") {
+        percentage =
+            (event.clientY - rect.top) / rect.height * 100;
     } else {
-        const width = event.clientX - bounds.left;
-        const percentage = Math.max(
-            15,
-            Math.min(85, width / bounds.width * 100)
-        );
-
-        editorPanel.style.width = percentage + "%";
+        percentage =
+            (rect.bottom - event.clientY) / rect.height * 100;
     }
+
+    percentage = Math.max(20, Math.min(80, percentage));
+
+    workspace.style.setProperty(
+        "--split",
+        percentage + "%"
+    );
 });
 
-separator.addEventListener("pointerup", function() {
+separator.addEventListener("pointerup", () => {
     dragging = false;
 });
 
-separator.addEventListener("pointercancel", function() {
+separator.addEventListener("pointercancel", () => {
     dragging = false;
 });
+
 
 runCode();
+
 </script>
 
 </body>
